@@ -3,9 +3,22 @@
 Nothing Yet!
 
 
-# Version 0.24.1 (2025-02-17)
+# Version 0.26.1 (2025-11-03)
 
-Nothing Yet!
+* Various improvements during stack walking and when processing malformed
+  minidumps.
+
+# Version 0.26.0 (2025-06-20)
+
+* Add support for parsing and printing Chromium stability report streams
+* Implement frame-pointer scanning in 64-bit Windows minidumps
+
+# Version 0.25.0 (2025-03-19)
+
+* Add "soft_errors" to the JSON, human, and dump output formats
+* Updated the wholesym crate to version 0.8.1 to pick up demangling improvements
+
+# Version 0.24.1 (2025-02-17)
 
 * Updated the Windows-specific error codes with the ones from
   version 10.0.26100 of the Windows SDK.

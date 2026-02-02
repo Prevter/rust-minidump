@@ -503,6 +503,7 @@ pub struct ProcessState {
     pub unimplemented_streams: Vec<MinidumpUnimplementedStream>,
     pub symbol_stats: HashMap<String, SymbolStats>,
     pub linux_memory_map_count: Option<usize>,
+    pub soft_errors: Option<serde_json::Value>,
 }
 
 fn json_registers(ctx: &MinidumpContext) -> serde_json::Value {
@@ -673,7 +674,7 @@ impl ProcessState {
             if !crash_info.inconsistencies.is_empty() {
                 writeln!(f, "Crash is inconsistent:")?;
                 for inconsistency in &crash_info.inconsistencies {
-                    writeln!(f, "  {}", inconsistency)?;
+                    writeln!(f, "  {inconsistency}")?;
                 }
             }
         } else {
@@ -732,7 +733,7 @@ impl ProcessState {
         writeln!(f)?;
 
         if let Some(linux_memory_map_count) = self.linux_memory_map_count {
-            writeln!(f, "Linux memory map count: {}", linux_memory_map_count)?;
+            writeln!(f, "Linux memory map count: {linux_memory_map_count}")?;
             writeln!(f)?;
         }
 
@@ -857,6 +858,16 @@ Unknown streams encountered:
                 )?;
             }
         }
+
+        if let Some(soft_errors) = self.soft_errors.as_ref() {
+            if soft_errors.as_array().is_some_and(|a| !a.is_empty()) {
+                writeln!(
+                    f,
+                    "\nSoft errors were encountered when minidump was written:"
+                )?;
+                writeln!(f, "{soft_errors:#}")?;
+            }
+        }
         Ok(())
     }
 
@@ -967,6 +978,7 @@ Unknown streams encountered:
                     "unit": limit.1.unit,
                 })).collect::<Vec<_>>()
             })),
+            "soft_errors": self.soft_errors.as_ref(),
             // optional
             "mac_crash_info": self.mac_crash_info.as_ref().map(|info| json!({
                 "num_records": info.len(),
@@ -1043,6 +1055,9 @@ Unknown streams encountered:
                 })
             }).collect::<Vec<_>>(),
             "pid": self.process_id,
+            "process_uptime": self.process_create_time.map(|time| {
+                self.time.duration_since(time).unwrap_or_default().as_secs()
+            }),
             "thread_count": self.threads.len(),
             "threads": self.threads.iter().map(|thread| json!({
                 "frame_count": thread.frames.len(),
